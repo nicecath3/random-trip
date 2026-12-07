@@ -5,21 +5,24 @@
   height: 100%;
   max-height: calc(100vh - 220px);
 
-  g { cursor: pointer; }
+  .region { cursor: pointer; }
 
-  g:hover .region:not(.selected):not(.highlighted) {
-    fill: #c7d9fd;
+  .region:hover:not(.selected):not(.highlighted) {
+    fill: $map-hover;
   }
 }
 
 .region {
-  fill: #dde8f7;
+  outline: none;
+  fill: $map-fill;
   stroke: $surface;
   stroke-width: 1;
   transition: fill 0.12s ease;
 
-  &.highlighted { fill: $primary; stroke: $surface; }
-  &.selected    { fill: $accent;  stroke: $surface; }
+  &.highlighted { fill: $map-active; stroke: $surface; }
+  &.selected    { fill: $map-selected; stroke: $surface; }
+
+  &:focus-visible { stroke: $map-focus; stroke-width: 2.5; paint-order: stroke; }
 }
 
 .wrap {
@@ -38,7 +41,7 @@
 .tooltipText {
   font-size: 11px;
   font-weight: 700;
-  fill: #ffffff;
+  fill: $surface;
   text-anchor: middle;
   dominant-baseline: middle;
 }

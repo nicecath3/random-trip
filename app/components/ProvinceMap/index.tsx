@@ -2,80 +2,43 @@
 
 import { useMemo, useState } from 'react';
 import { geoMercator, geoPath } from 'd3-geo';
-import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import municipalData from '@/app/data/korea-merged-municipalities.json';
-import provinceData from '@/app/data/korea-provinces.json';
+import type { FeatureCollection } from 'geojson';
+import { getCities, Place } from '@/app/data/cities';
 import { Region } from '@/app/data/regions';
+import { activateOnKey } from '@/app/components/KoreaMap';
 import styles from './ProvinceMap.module.scss';
-
-interface CityFeature {
-  code: string;      // 2자리(광역시) 또는 5자리(시군)
-  name: string;
-  path: string;
-  centroid: [number, number];
-}
 
 interface Props {
   province: Region;
   subRegions: Region[];   // 해당 도의 광역시 목록
   highlighted: string | null;
-  selected: string | null;
-  onSelect: (name: string, geoCode: string) => void;
+  onSelect: (place: Place) => void;
 }
 
 const WIDTH = 400;
 const HEIGHT = 340;
 
-export function ProvinceMap({ province, subRegions, highlighted, selected, onSelect }: Props) {
+export function ProvinceMap({ province, subRegions, highlighted, onSelect }: Props) {
   const [tooltip, setTooltip] = useState<{ name: string; x: number; y: number } | null>(null);
 
-  const { allFeatures, metroGeoCodes } = useMemo(() => {
-    const metroGeoCodes = new Set(subRegions.map((r) => r.geoCode!).filter(Boolean));
-
-    // 도(道) 시군구 features (광역시 구 제외)
-    const doFeatures = (municipalData as FeatureCollection).features.filter((f) => {
-      const code: string = (f.properties as any).code ?? '';
-      return code.startsWith(province.geoCode!) && !metroGeoCodes.has(code.substring(0, 2));
-    });
-
-    // 광역시는 province-level 단일 폴리곤 사용
-    const metroFeatures = (provinceData as FeatureCollection).features.filter((f) => {
-      const code: string = (f.properties as any).code ?? '';
-      return metroGeoCodes.has(code);
-    });
-
-    return { allFeatures: [...doFeatures, ...metroFeatures], metroGeoCodes };
-  }, [province, subRegions]);
-
   const cities = useMemo(() => {
-    if (allFeatures.length === 0) return [];
+    const list = getCities(province, subRegions);
+    if (list.length === 0) return [];
     const projection = geoMercator().fitSize([WIDTH, HEIGHT], {
       type: 'FeatureCollection',
-      features: allFeatures,
+      features: list.map((c) => c.feature),
     } as FeatureCollection);
     const pathGen = geoPath(projection);
 
-    return allFeatures.map((f) => {
-      const props = f.properties as any;
-      const code: string = props.code;
-      // 광역시는 2자리 코드, 시군은 5자리 코드
-      return {
-        code,
-        name: props.name as string,
-        path: pathGen(f as Feature<Geometry>) ?? '',
-        centroid: pathGen.centroid(f as Feature<Geometry>) as [number, number],
-      } satisfies CityFeature;
-    });
-  }, [allFeatures]);
+    return list.map(({ feature, ...place }) => ({
+      place,
+      path: pathGen(feature) ?? '',
+      centroid: pathGen.centroid(feature) as [number, number],
+    }));
+  }, [province, subRegions]);
 
-  const getClass = (code: string) => {
-    const gc = code.length === 2 ? code : code.substring(0, 2);
-    const isSelected    = code === selected    || gc === selected;
-    const isHighlighted = code === highlighted || gc === highlighted;
-    if (isSelected)    return `${styles.region} ${styles.selected}`;
-    if (isHighlighted) return `${styles.region} ${styles.highlighted}`;
-    return styles.region;
-  };
+  const getClass = (code: string) =>
+    code === highlighted ? `${styles.region} ${styles.highlighted}` : styles.region;
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -93,26 +56,34 @@ export function ProvinceMap({ province, subRegions, highlighted, selected, onSel
         className={styles.svg}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setTooltip(null)}
+        role="group"
+        aria-label={`${province.name} 세부 지도: 시·군을 선택하세요`}
       >
-        {cities.map((city) => {
-          const geoCode = city.code.length === 2 ? city.code : city.code.substring(0, 2);
+        {cities.map(({ place, path, centroid }) => {
+          const showTooltip = () => setTooltip({ name: place.name, x: centroid[0], y: centroid[1] });
           return (
-            <g
-              key={city.code}
-              onClick={() => onSelect(city.name, geoCode)}
-              onMouseEnter={() => setTooltip({ name: city.name, x: city.centroid[0], y: city.centroid[1] })}
-            >
-              <path d={city.path} className={getClass(city.code)} />
-            </g>
+            <path
+              key={place.code}
+              d={path}
+              className={getClass(place.code)}
+              onClick={() => onSelect(place)}
+              onKeyDown={(e) => activateOnKey(e, () => onSelect(place))}
+              onMouseEnter={showTooltip}
+              onFocus={showTooltip}
+              onBlur={() => setTooltip(null)}
+              tabIndex={0}
+              role="button"
+              aria-label={place.name}
+            />
           );
         })}
 
         {tooltip && (
           <g pointerEvents="none">
             <rect
-              x={tooltip.x - 36}
+              x={tooltip.x - (tooltip.name.length * 11 + 16) / 2}
               y={tooltip.y - 26}
-              width={72}
+              width={tooltip.name.length * 11 + 16}
               height={20}
               rx={4}
               className={styles.tooltipBg}

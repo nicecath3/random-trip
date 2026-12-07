@@ -1,19 +1,13 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { REGIONS, Region } from '@/app/data/regions';
 import { KoreaMap } from '@/app/components/KoreaMap';
 import { ProvinceMap } from '@/app/components/ProvinceMap';
 import { TravelResult } from '@/app/components/TravelResult';
-import mergedMunicipalData from '@/app/data/korea-merged-municipalities.json';
+import { getCities, Place } from '@/app/data/cities';
+import { Icon } from '@/app/components/Icon';
 import styles from './page.module.scss';
-
-function getCityCodes(province: Region, subRegions: Region[]): string[] {
-  const geoCodes = [province.geoCode!, ...subRegions.map((r) => r.geoCode!)].filter(Boolean);
-  return (mergedMunicipalData as any).features
-    .filter((f: any) => geoCodes.some((gc) => f.properties.code.startsWith(gc)))
-    .map((f: any) => f.properties.code as string);
-}
 
 function runRoulette(
   items: string[],
@@ -41,12 +35,54 @@ function runRoulette(
 
 const PROVINCES = REGIONS.filter((r) => !r.parentId);
 
+/** 공유 링크(?p=도&c=지역코드)에서 선택 상태 복원 */
+function readShareParams(): { province: Region; place: Place | null } | null {
+  const params = new URLSearchParams(window.location.search);
+  const province = PROVINCES.find((r) => r.id === params.get('p'));
+  if (!province) return null;
+  const code = params.get('c');
+  const subRegions = REGIONS.filter((r) => r.parentId === province.id);
+  const place = code
+    ? getCities(province, subRegions).map(({ feature, ...rest }) => rest).find((c) => c.code === code) ?? null
+    : null;
+  return { province, place };
+}
+
 export default function Home() {
   const [highlighted, setHighlighted]   = useState<string | null>(null);
   const [province, setProvince]         = useState<Region | null>(null);
   const [subHighlight, setSubHighlight] = useState<string | null>(null);
-  const [selectedCity, setSelectedCity] = useState<{ name: string; geoCode: string } | null>(null);
+  const [selectedCity, setSelectedCity] = useState<Place | null>(null);
   const [isSpinning, setIsSpinning]     = useState(false);
+
+  // 첫 렌더 뒤 URL에서 상태를 읽고, 이후 선택이 바뀔 때마다 URL에 반영
+  const restored = useRef(false);
+  useEffect(() => {
+    const shared = readShareParams();
+    if (shared) {
+      setProvince(shared.province);
+      setSelectedCity(shared.place);
+    }
+    restored.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!restored.current) return;
+    const params = new URLSearchParams();
+    if (province) params.set('p', province.id);
+    if (province && selectedCity) params.set('c', selectedCity.code);
+    const query = params.toString();
+    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname);
+  }, [province, selectedCity]);
+
+  // 모바일(지도 아래에 패널이 쌓이는 레이아웃)에서는 선택이 바뀌면 패널로 스크롤
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!restored.current || !province) return;
+    if (!window.matchMedia('(max-width: 768px)').matches) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panelRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [province, selectedCity]);
 
   const subRegions = province ? REGIONS.filter((r) => r.parentId === province.id) : [];
 
@@ -81,21 +117,16 @@ export default function Home() {
     if (!province || isSpinning) return;
     setSelectedCity(null);
     setIsSpinning(true);
-    const allCodes = getCityCodes(province, subRegions);
-    if (allCodes.length === 0) { setIsSpinning(false); return; }
+    const places = getCities(province, subRegions).map(({ feature, ...place }) => place);
+    if (places.length === 0) { setIsSpinning(false); return; }
     runRoulette(
-      allCodes,
+      places.map((p) => p.code),
       (code) => setSubHighlight(code),
       (targetCode) => {
         setSubHighlight(targetCode);
         setIsSpinning(false);
         setTimeout(() => {
-          const geoCode = targetCode.substring(0, 2);
-          const name = (mergedMunicipalData as any).features
-            .find((f: any) => f.properties.code === targetCode)?.properties.name
-            ?? REGIONS.find((r) => r.geoCode === geoCode)?.name
-            ?? province.name;
-          setSelectedCity({ name, geoCode });
+          setSelectedCity(places.find((p) => p.code === targetCode)!);
           setSubHighlight(null);
         }, 400);
       },
@@ -103,9 +134,9 @@ export default function Home() {
     );
   }, [province, subRegions, isSpinning]);
 
-  const handleCitySelect = (name: string, geoCode: string) => {
+  const handleCitySelect = (place: Place) => {
     if (isSpinning) return;
-    setSelectedCity({ name, geoCode });
+    setSelectedCity(place);
     setSubHighlight(null);
   };
 
@@ -114,10 +145,6 @@ export default function Home() {
     setSubHighlight(null);
     setTimeout(() => spinProvince(), 0);
   };
-
-  const selectedRegion = selectedCity
-    ? { ...(REGIONS.find((r) => r.geoCode === selectedCity.geoCode) ?? province!), name: selectedCity.name }
-    : null;
 
   return (
     <div className={styles.page}>
@@ -128,7 +155,6 @@ export default function Home() {
 
       <div className={styles.body}>
         <aside className={styles.sidebar}>
-          <span className={styles.sidebarLabel}>전국 지도</span>
           <KoreaMap
             highlighted={highlighted}
             selected={province?.id ?? null}
@@ -140,14 +166,15 @@ export default function Home() {
             onClick={spinMap}
             disabled={isSpinning}
           >
-            {isSpinning && !province ? '돌아가는 중...' : '🎲 지역 룰렛'}
+            <Icon name="dice" />
+            {isSpinning && !province ? '돌아가는 중...' : '지역 룰렛'}
           </button>
         </aside>
 
-        <main className={styles.panel}>
+        <main className={styles.panel} ref={panelRef}>
           {!province && (
             <div className={styles.placeholder}>
-              <p className={styles.placeholderIcon}>✈️</p>
+              <Icon name="plane" className={styles.placeholderIcon} />
               <p className={styles.placeholderText}>
                 지도를 클릭하거나<br />룰렛을 돌려 지역을 선택하세요
               </p>
@@ -158,15 +185,16 @@ export default function Home() {
             <div className={styles.subPanel}>
               <div className={styles.subTop}>
                 <div>
-                  <p className={styles.subLabel}>세부 지역 선택</p>
                   <h2 className={styles.subTitle}>{province.name}</h2>
+                  <p className={styles.subHint}>지도에서 고르거나 룰렛을 돌려 보세요</p>
                 </div>
                 <button
                   className={`${styles.subSpinBtn} ${isSpinning ? styles.spinning : ''}`}
                   onClick={spinProvince}
                   disabled={isSpinning}
                 >
-                  {isSpinning ? '돌아가는 중...' : '🎲 세부 룰렛'}
+                  <Icon name="dice" />
+                  {isSpinning ? '돌아가는 중...' : '세부 룰렛'}
                 </button>
               </div>
               <div className={styles.subMapWrap}>
@@ -174,15 +202,14 @@ export default function Home() {
                   province={province}
                   subRegions={subRegions}
                   highlighted={subHighlight}
-                  selected={null}
                   onSelect={handleCitySelect}
                 />
               </div>
             </div>
           )}
 
-          {province && selectedCity && selectedRegion && (
-            <TravelResult region={selectedRegion as Region} onReset={resetToProvince} />
+          {province && selectedCity && (
+            <TravelResult place={selectedCity} onReset={resetToProvince} />
           )}
         </main>
       </div>

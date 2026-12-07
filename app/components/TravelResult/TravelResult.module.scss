@@ -13,24 +13,33 @@
   gap: 16px;
 }
 
-.sub {
-  font-size: 11px;
-  font-weight: 600;
-  color: $text-muted;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  margin-bottom: 4px;
-}
-
 .title {
   font-size: 30px;
   font-weight: 800;
-  color: $accent;
+  color: $accent-text;
   letter-spacing: -1px;
 }
 
-.resetBtn {
+.titleProvince {
+  font-size: 15px;
+  font-weight: 600;
+  color: $text-sub;
+  letter-spacing: -0.2px;
+  margin-left: 4px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
   margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.resetBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 8px 16px;
   border-radius: 8px;
   border: 1.5px solid $border;
@@ -46,7 +55,7 @@
   &:hover {
     border-color: $primary;
     color: $primary;
-    background: #f0f5ff;
+    background: $primary-tint;
   }
 }
 
@@ -60,6 +69,10 @@
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 7px 18px;
   border-radius: 7px;
   border: none;
@@ -68,7 +81,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
 
   &:hover { color: $primary; }
 
@@ -77,6 +90,25 @@
     color: $primary;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover { transform: none; }
+}
+
+@media (max-width: 768px) {
+  .header { flex-wrap: wrap; }
+  .title { font-size: 26px; }
+  .actions { width: 100%; margin-top: 0; }
+  .resetBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px; flex: 1; min-height: 44px; }
+  .tabs { width: 100%; }
+  .tab { flex: 1; min-height: 40px; padding: 7px 8px; }
+  .link { min-height: 36px; }
+  .grid { grid-template-columns: 1fr; }
 }
 
 .status {
@@ -104,7 +136,7 @@
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 
   &:hover {
-    border-color: #c7d9fd;
+    border-color: $map-hover;
     box-shadow: 0 4px 16px rgba(79, 142, 247, 0.1);
     transform: translateY(-2px);
   }
@@ -150,10 +182,10 @@
   font-weight: 600;
   color: $primary;
   padding: 6px 12px;
-  background: #f0f5ff;
+  background: $primary-tint;
   border-radius: 6px;
   width: fit-content;
   transition: background 0.15s;
 
-  &:hover { background: #ddeaff; }
+  &:hover { background: $primary-tint-hover; }
 }

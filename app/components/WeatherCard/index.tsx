@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { kstDate } from '@/app/lib/date';
 import styles from './WeatherCard.module.scss';
 
 interface WeatherData {
@@ -15,34 +16,36 @@ interface WeatherData {
 }
 
 interface WeatherCardProps {
-  city: string;
-}
-
-const today = new Date().toISOString().slice(0, 10);
-
-function getMaxDate() {
-  const d = new Date();
-  d.setDate(d.getDate() + 4);
-  return d.toISOString().slice(0, 10);
+  city: string; // 도까지 붙은 지역명 (예: 강원도 고성군)
 }
 
 export function WeatherCard({ city }: WeatherCardProps) {
-  const [date, setDate] = useState(today);
+  // 페이지를 오래 열어 둬도 날짜가 넘어가도록 렌더마다 계산 (한국 시간 기준)
+  const today = kstDate();
+  const maxDate = kstDate(4);
+  const [picked, setPicked] = useState(today);
+  const date = picked < today ? today : picked;
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
-    fetch(`/api/weather?city=${encodeURIComponent(city)}&date=${date}`)
+    fetch(`/api/weather?city=${encodeURIComponent(city)}&date=${date}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
         if (data.error) throw new Error(data.error);
         setWeather(data);
+        setLoading(false);
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        setError(e.message);
+        setLoading(false);
+      });
+    return () => controller.abort();
   }, [city, date]);
 
   return (
@@ -54,8 +57,8 @@ export function WeatherCard({ city }: WeatherCardProps) {
           className={styles.datePicker}
           value={date}
           min={today}
-          max={getMaxDate()}
-          onChange={(e) => setDate(e.target.value)}
+          max={maxDate}
+          onChange={(e) => e.target.value && setPicked(e.target.value)}
         />
       </div>
 

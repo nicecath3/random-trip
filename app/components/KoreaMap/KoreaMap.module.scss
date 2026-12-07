@@ -4,14 +4,19 @@
   width: 100%;
   max-width: 240px;
   height: auto;
+
+  @media (max-width: 768px) { max-width: 170px; }
 }
 
 .region {
-  fill: #dde8f7;
+  outline: none;
+  fill: $map-fill;
   stroke: $surface;
   stroke-width: 1.5;
   transition: fill 0.12s ease;
 
-  &.highlighted { fill: $primary; stroke: $surface; }
-  &.selected    { fill: $accent;  stroke: $surface; }
+  &.highlighted { fill: $map-active; stroke: $surface; }
+  &.selected    { fill: $map-selected; stroke: $surface; }
+
+  &:focus-visible { stroke: $map-focus; stroke-width: 2.5; paint-order: stroke; }
 }

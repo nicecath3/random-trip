@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Region } from '@/app/data/regions';
+import { Place } from '@/app/data/cities';
 import { WeatherCard } from '@/app/components/WeatherCard';
+import { Icon, IconName } from '@/app/components/Icon';
 import styles from './TravelResult.module.scss';
 
 interface Spot {
@@ -16,24 +17,36 @@ interface Spot {
 
 type CategoryType = 'AT4' | 'FD6' | 'CE7';
 
-const CATEGORIES: { key: CategoryType; label: string }[] = [
-  { key: 'AT4', label: '🗺️ 관광지' },
-  { key: 'FD6', label: '🍽️ 맛집' },
-  { key: 'CE7', label: '☕ 카페' },
+const CATEGORIES: { key: CategoryType; label: string; icon: IconName }[] = [
+  { key: 'AT4', label: '관광지', icon: 'pin' },
+  { key: 'FD6', label: '맛집', icon: 'utensils' },
+  { key: 'CE7', label: '카페', icon: 'coffee' },
 ];
 
 interface TravelResultProps {
-  region: Region;
+  place: Place;
   onReset: () => void;
 }
 
-export function TravelResult({ region, onReset }: TravelResultProps) {
+export function TravelResult({ place, onReset }: TravelResultProps) {
   const [spots, setSpots] = useState<Spot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<CategoryType>('AT4');
+  const [copied, setCopied] = useState(false);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('아래 링크를 복사하세요', window.location.href);
+    }
+  };
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
     setSpots([]);
@@ -42,37 +55,57 @@ export function TravelResult({ region, onReset }: TravelResultProps) {
       try {
         const pages = await Promise.all(
           [1, 2, 3].map((page) =>
-            fetch(`/api/travel?region=${encodeURIComponent(region.name)}&category=${category}&page=${page}`)
-              .then((res) => res.json())
+            fetch(`/api/travel?region=${encodeURIComponent(place.query)}&category=${category}&page=${page}`, {
+              signal: controller.signal,
+            }).then((res) => res.json())
           )
         );
         for (const data of pages) {
           if (data.error) throw new Error(data.error);
         }
-        setSpots(pages.flatMap((data) => data.spots ?? []));
-      } catch (e: any) {
-        setError(e.message);
-      } finally {
+        // 페이지 경계에서 같은 장소가 반복될 수 있어 id로 중복 제거
+        const seen = new Set<string>();
+        setSpots(
+          pages
+            .flatMap((data) => (data.spots ?? []) as Spot[])
+            .filter((s) => !seen.has(s.id) && seen.add(s.id))
+        );
+        setLoading(false);
+      } catch (e) {
+        if (controller.signal.aborted) return; // 지역·탭이 바뀌어 취소된 요청은 무시
+        setError(e instanceof Error ? e.message : '알 수 없는 오류');
         setLoading(false);
       }
     };
 
     fetchAll();
-  }, [region.name, category]);
+    return () => controller.abort();
+  }, [place.query, category]);
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <div>
-          <p className={styles.sub}>선택된 여행지</p>
-          <h2 className={styles.title}>{region.name}</h2>
+          <h2 className={styles.title}>
+            {place.name}{' '}
+            {place.query !== place.name && (
+              <span className={styles.titleProvince}>{place.query.replace(` ${place.name}`, '')}</span>
+            )}
+          </h2>
         </div>
-        <button className={styles.resetBtn} onClick={onReset}>
-          🎲 다시 뽑기
-        </button>
+        <div className={styles.actions}>
+          <button className={styles.resetBtn} onClick={copyLink} aria-live="polite">
+            <Icon name={copied ? 'check' : 'link'} />
+            {copied ? '복사됨' : '링크 복사'}
+          </button>
+          <button className={styles.resetBtn} onClick={onReset}>
+            <Icon name="dice" />
+            다시 뽑기
+          </button>
+        </div>
       </div>
 
-      <WeatherCard city={region.name} />
+      <WeatherCard city={place.query} />
 
       <div className={styles.tabs}>
         {CATEGORIES.map((c) => (
@@ -80,7 +113,9 @@ export function TravelResult({ region, onReset }: TravelResultProps) {
             key={c.key}
             className={`${styles.tab} ${category === c.key ? styles.active : ''}`}
             onClick={() => setCategory(c.key)}
+            aria-pressed={category === c.key}
           >
+            <Icon name={c.icon} />
             {c.label}
           </button>
         ))}
