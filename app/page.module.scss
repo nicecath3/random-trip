@@ -2,204 +2,365 @@
 
 .page {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 32px;
-  height: 56px;
-  background: $surface;
-  border-bottom: 1px solid $border;
-  flex-shrink: 0;
-}
-
-.logo {
-  font-size: 20px;
-  font-weight: 800;
-  color: $primary;
-  letter-spacing: -0.5px;
-}
-
-.logoSub {
-  font-size: 12px;
-  color: $text-muted;
-  font-weight: 500;
-}
-
-.body {
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-}
-
-.sidebar {
-  width: 300px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 28px 20px;
-  background: $surface;
-  border-right: 1px solid $border;
+// 왼쪽 레일: 길 찾기(지도·룰렛)
+.rail {
   position: sticky;
-  top: 56px;
-  height: calc(100vh - 56px);
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 28px 28px;
+  background: $surface;
+  border-right: 1px solid $line;
   overflow-y: auto;
 }
 
+.brand {
+  font-size: inherit;
+  font-weight: inherit;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.logo {
+  font-size: $text-title;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: $ink;
+}
+
+.logoSub {
+  font-size: $text-caption;
+  font-weight: 500;
+  color: $ink-muted;
+}
+
+.mapFrame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+// 레일 버튼: 표지판 안의 주 버튼을 돕는 보조 버튼 (도는 중에는 '바로 보기')
 .spinBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 11px 0;
-  border-radius: 10px;
-  border: none;
-  background: $primary;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  width: 100%;
-  transition: opacity 0.2s, transform 0.15s;
-  letter-spacing: -0.2px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1px solid $line-strong;
+  border-radius: $radius-md;
+  background: $surface;
+  color: $ink;
+  font-size: $text-base;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: border-color 0.15s ease, color 0.15s ease;
 
-  &:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-  &.spinning { animation: pulse 0.8s ease-in-out infinite; }
+  .icon { width: 1.25em; height: 1.25em; }
+
+  &:hover { border-color: $sign; color: $sign; }
+  &.spinning .icon { animation: roll 0.5s linear infinite; }
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 0.55; }
-  50%       { opacity: 0.85; }
+@keyframes roll {
+  to { transform: rotate(360deg); }
 }
 
 .panel {
-  flex: 1;
-  padding: 28px 32px;
-  overflow-y: auto;
-  height: calc(100vh - 56px);
-  height: calc(100dvh - 56px);
-}
-
-.placeholder {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  gap: 14px;
+  gap: 24px;
+  width: 100%;
+  max-width: 1600px;
+  padding: 40px 48px 64px;
 }
 
-.placeholderIcon {
-  font-size: 48px;
-  color: $map-active;
-}
-
-.placeholderText {
-  font-size: 15px;
-  color: $text-sub;
-  text-align: center;
-  line-height: 1.9;
+.hint {
+  text-wrap: pretty;
+  word-break: keep-all;
+  font-size: $text-label;
   font-weight: 500;
+  color: $ink-sub;
 }
 
-.subPanel {
+.actions {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-  height: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.subTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.subHint {
-  font-size: 13px;
-  color: $text-sub;
-  margin-top: 4px;
-}
-
-.subTitle {
-  font-size: 26px;
-  font-weight: 800;
-  color: $text;
-  letter-spacing: -0.8px;
-}
-
-.subSpinBtn {
+%btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border-radius: 10px;
-  border: none;
-  background: $primary;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: $radius-sm;
+  font-size: $text-label;
+  font-weight: 600;
   white-space: nowrap;
-  transition: opacity 0.2s, transform 0.15s;
-  letter-spacing: -0.2px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
-  &:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-  &.spinning { animation: pulse 0.8s ease-in-out infinite; }
+  .icon { width: 1.125em; height: 1.125em; }
+}
+
+.primaryBtn {
+  @extend %btn;
+  border: 1px solid $action;
+  background: $action;
+  color: $surface;
+
+  &:hover:not(:disabled) { background: $action-deep; border-color: $action-deep; }
+  &:disabled { opacity: 0.55; cursor: progress; }
+}
+
+.secondaryBtn {
+  @extend %btn;
+  border: 1px solid $line-strong;
+  background: $surface;
+  color: $ink;
+
+  &:hover { border-color: $action; color: $action; }
+}
+
+// 시·군 고르기: 넓은 화면에서는 지도와 목록을 나란히 두어 목록이 화면 아래로 밀리지 않게
+.pickArea {
+  display: grid;
+  gap: 20px;
+
+  @media (min-width: 1200px) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
+    align-items: start;
+  }
 }
 
 .subMapWrap {
-  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  padding: 24px;
+  border-radius: $radius-lg;
+  border: 1px solid $line;
   background: $surface;
-  border-radius: 16px;
-  border: 1px solid $border;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  min-height: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinBtn, .subSpinBtn {
-    &.spinning { animation: none; opacity: 0.7; }
-    &:hover:not(:disabled) { transform: none; }
-  }
+  .spinBtn.spinning .icon { animation: none; }
+}
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 300px minmax(0, 1fr); }
+  .panel { padding: 32px 28px 56px; }
 }
 
 @media (max-width: 768px) {
-  .body { flex-direction: column; }
+  .page { display: block; }
 
-  .sidebar {
-    width: 100%;
-    height: auto;
+  .rail {
     position: static;
-    border-right: none;
-    border-bottom: 1px solid $border;
+    height: auto;
     padding: 16px 20px 20px;
-    gap: 12px;
+    gap: 14px;
+    border-right: none;
+    border-bottom: 1px solid $line;
   }
 
+  .logo { font-size: $text-lead; }
+
+  .mapFrame {
+    padding: 12px;
+    border-radius: $radius-lg;
+    background: $ground;
+  }
+
+  .spinBtn { min-height: 48px; }
+  // 출발 전에는 표지판 안의 같은 버튼이 바로 아래 있어 레일 버튼을 숨긴다
+  .spinIdle { display: none; }
+
   .panel {
-    height: auto;
-    padding: 20px;
+    padding: 24px 20px 48px;
+    gap: 20px;
     scroll-margin-top: 8px;
     // 결과가 로딩 중이어도 패널 맨 위까지 스크롤될 만큼의 높이 확보
     min-height: 100dvh;
   }
 
-  .placeholder { padding: 40px 0; }
+  .actions { width: 100%; }
+  .primaryBtn, .secondaryBtn { flex: 1; }
 
-  .subTop { gap: 12px; }
-  .subTitle { font-size: 22px; }
-  .subSpinBtn { min-height: 44px; }
-  .spinBtn { min-height: 44px; }
+  .subMapWrap { min-height: 0; padding: 12px; }
+}
+
+// 도 보드: 룰렛이 지도와 함께 이 칸들을 지나간다
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  > li { display: flex; }
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-height: 112px;
+  padding: 20px 22px;
+  border-radius: $radius-md;
+  border: 1px solid $line;
+  background: $surface;
+  color: $ink;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.12s ease, transform 0.2s $ease-out;
+
+  &:hover:not([aria-disabled='true']) {
+    border-color: $sign;
+    .tileName { color: $sign; }
+  }
+
+  &[aria-disabled='true'] { cursor: progress; }
+}
+
+.tileOn {
+  border-color: $lane-yellow;
+  background: $lane-yellow;
+  transform: translateY(-2px);
+}
+
+.tileName {
+  word-break: keep-all;
+  font-size: $text-title;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tileMeta {
+  font-size: $text-sm;
+  line-height: 1.5;
+  color: $ink-sub;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tileOn { transform: none; }
+}
+
+@media (max-width: 768px) {
+  .board { gap: 8px; }
+  .tile { min-height: 88px; padding: 14px; gap: 4px; }
+  .tileName { font-size: $text-lead; }
+  .tileMeta { font-size: $text-caption; }
+}
+
+// 시·군 목록: 세부 지도와 같은 선택을 누르기 쉬운 크기로
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chipGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chipGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chipLabel {
+  font-size: $text-sm;
+  font-weight: 600;
+  color: $ink-muted;
+}
+
+// 장소 탭과 같은 알약 모양
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid $line-strong;
+  background: $surface;
+  color: $ink;
+  font-size: $text-label;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.12s ease;
+
+  &:hover:not([aria-disabled='true']) { border-color: $sign; color: $sign; }
+  &[aria-disabled='true'] { cursor: progress; }
+}
+
+.chipPreview {
+  border-color: $sign;
+  color: $sign;
+}
+
+.chipOn {
+  border-color: $lane-yellow;
+  background: $lane-yellow;
+}
+
+@media (max-width: 360px) {
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+// 진행 단계: 도 → 시·군 → 둘러보기
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  list-style: none;
+  font-size: $text-sm;
+  font-weight: 500;
+  color: $ink-muted;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.stepNo {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid $line-strong;
+  font-size: $text-caption;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepOn {
+  color: $ink;
+  font-weight: 700;
+
+  .stepNo {
+    border-color: $sign;
+    background: $sign;
+    color: $surface;
+  }
+}
+
+@media (max-width: 768px) {
+  .steps { gap: 6px 14px; }
 }

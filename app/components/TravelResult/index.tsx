@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Place } from '@/app/data/cities';
+import type { Place } from '@/app/data/places';
 import { WeatherCard } from '@/app/components/WeatherCard';
 import { Icon, IconName } from '@/app/components/Icon';
+import { fetchJson, LoadError, toLoadError } from '@/app/lib/loadError';
 import styles from './TravelResult.module.scss';
 
 interface Spot {
   id: string;
   title: string;
-  address: string;
+  address: string; // 지역 이름을 뺀 뒷부분 (예: 서면 한치골길 262)
   category: string;
   phone: string;
   url: string;
@@ -23,29 +24,34 @@ const CATEGORIES: { key: CategoryType; label: string; icon: IconName }[] = [
   { key: 'CE7', label: '카페', icon: 'coffee' },
 ];
 
+// 스켈레톤 줄마다 길이를 달리해서 실제 목록처럼 보이게
+const SKELETON_WIDTHS = [42, 30, 50, 36, 46, 28];
+
+// 한 번 받은 목록은 탭을 오가도 다시 받지 않는다 (지역·종류별)
+const cache = new Map<string, Spot[]>();
+const cacheKey = (query: string, category: CategoryType) => `${query}|${category}`;
+
 interface TravelResultProps {
   place: Place;
-  onReset: () => void;
 }
 
-export function TravelResult({ place, onReset }: TravelResultProps) {
+export function TravelResult({ place }: TravelResultProps) {
   const [spots, setSpots] = useState<Spot[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
+  const [attempt, setAttempt] = useState(0); // 다시 시도 버튼이 올려서 같은 조회를 다시 실행
   const [category, setCategory] = useState<CategoryType>('AT4');
-  const [copied, setCopied] = useState(false);
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt('아래 링크를 복사하세요', window.location.href);
-    }
-  };
 
   useEffect(() => {
+    const key = cacheKey(place.query, category);
+    const cached = cache.get(key);
+    if (cached) {
+      setSpots(cached);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -55,95 +61,112 @@ export function TravelResult({ place, onReset }: TravelResultProps) {
       try {
         const pages = await Promise.all(
           [1, 2, 3].map((page) =>
-            fetch(`/api/travel?region=${encodeURIComponent(place.query)}&category=${category}&page=${page}`, {
-              signal: controller.signal,
-            }).then((res) => res.json())
+            fetchJson<{ spots?: Spot[] }>(
+              `/api/travel?region=${encodeURIComponent(place.query)}&category=${category}&page=${page}`,
+              controller.signal,
+            )
           )
         );
-        for (const data of pages) {
-          if (data.error) throw new Error(data.error);
-        }
         // 페이지 경계에서 같은 장소가 반복될 수 있어 id로 중복 제거
         const seen = new Set<string>();
-        setSpots(
-          pages
-            .flatMap((data) => (data.spots ?? []) as Spot[])
-            .filter((s) => !seen.has(s.id) && seen.add(s.id))
-        );
+        const list = pages
+          .flatMap((data) => data.spots ?? [])
+          .filter((s) => !seen.has(s.id) && seen.add(s.id));
+        cache.set(key, list);
+        setSpots(list);
         setLoading(false);
       } catch (e) {
         if (controller.signal.aborted) return; // 지역·탭이 바뀌어 취소된 요청은 무시
-        setError(e instanceof Error ? e.message : '알 수 없는 오류');
+        setError(toLoadError((e as { code?: string }).code, '장소'));
         setLoading(false);
       }
     };
 
     fetchAll();
     return () => controller.abort();
-  }, [place.query, category]);
+  }, [place.query, category, attempt]);
+
+  const current = CATEGORIES.find((c) => c.key === category)!;
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
-        <div>
-          <h2 className={styles.title}>
-            {place.name}{' '}
-            {place.query !== place.name && (
-              <span className={styles.titleProvince}>{place.query.replace(` ${place.name}`, '')}</span>
-            )}
-          </h2>
-        </div>
-        <div className={styles.actions}>
-          <button className={styles.resetBtn} onClick={copyLink} aria-live="polite">
-            <Icon name={copied ? 'check' : 'link'} />
-            {copied ? '복사됨' : '링크 복사'}
-          </button>
-          <button className={styles.resetBtn} onClick={onReset}>
-            <Icon name="dice" />
-            다시 뽑기
-          </button>
-        </div>
+      <WeatherCard city={place.query} name={place.name} />
+
+      <div className={styles.tabs} role="group" aria-label="장소 종류">
+        {CATEGORIES.map((c) => {
+          const count = cache.get(cacheKey(place.query, c.key))?.length;
+          return (
+            <button
+              key={c.key}
+              className={`${styles.tab} ${category === c.key ? styles.active : ''}`}
+              onClick={() => setCategory(c.key)}
+              aria-pressed={category === c.key}
+            >
+              <span className={styles.tabIcon}><Icon name={c.icon} /></span>
+              {c.label}
+              {count !== undefined && <span className={styles.tabCount}>{count}</span>}
+            </button>
+          );
+        })}
       </div>
 
-      <WeatherCard city={place.query} />
-
-      <div className={styles.tabs}>
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.key}
-            className={`${styles.tab} ${category === c.key ? styles.active : ''}`}
-            onClick={() => setCategory(c.key)}
-            aria-pressed={category === c.key}
-          >
-            <Icon name={c.icon} />
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      {loading && <p className={styles.status}>불러오는 중...</p>}
-      {error && <p className={styles.status}>불러오기 실패: {error}</p>}
+      {loading && (
+        <div aria-busy="true">
+          <span className="sr-only">장소 불러오는 중</span>
+          <ul className={styles.list} aria-hidden="true">
+            {SKELETON_WIDTHS.map((w, i) => (
+              <li key={i} className={styles.row}>
+                <div className={styles.info}>
+                  <span className={styles.skel} style={{ width: `${w}%`, height: 18 }} />
+                  <span className={styles.skel} style={{ width: `${w + 22}%`, height: 14 }} />
+                </div>
+                <span className={styles.skel} style={{ width: 64, height: 18 }} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {error && (
+        <div className={styles.status} role="alert">
+          <p>{error.message}</p>
+          {error.retry && (
+            <button className={styles.retry} onClick={() => setAttempt((n) => n + 1)}>
+              다시 시도
+            </button>
+          )}
+        </div>
+      )}
       {!loading && !error && spots.length === 0 && (
-        <p className={styles.status}>검색 결과가 없습니다</p>
+        <p className={styles.status}>이 지역에서 찾은 {current.label} 장소가 없어요. 다른 탭을 보거나 다시 뽑아 보세요.</p>
       )}
 
       {!loading && !error && spots.length > 0 && (
-        <ul className={styles.grid}>
-          {spots.map((spot) => (
-            <li key={spot.id} className={styles.card}>
-              <div className={styles.info}>
-                <p className={styles.spotTitle}>{spot.title}</p>
-                <p className={styles.address}>{spot.address}</p>
-                {spot.phone && <p className={styles.phone}>{spot.phone}</p>}
-              </div>
-              {spot.url && (
-                <a href={spot.url} target="_blank" rel="noopener noreferrer" className={styles.link}>
-                  지도 보기
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className={styles.count}>
+            {place.name} {current.label} {spots.length}곳
+          </p>
+          <ul className={styles.list}>
+            {spots.map((spot) => (
+              <li key={spot.id} className={styles.row}>
+                <div className={styles.info}>
+                  <p className={styles.spotTitle}>{spot.title}</p>
+                  <p className={styles.address}>{spot.address}</p>
+                  {spot.phone && (
+                    <a className={styles.phone} href={`tel:${spot.phone.replace(/[^0-9+]/g, '')}`}>
+                      {spot.phone}
+                    </a>
+                  )}
+                </div>
+                {spot.url && (
+                  <a href={spot.url} target="_blank" rel="noopener noreferrer" className={styles.link}>
+                    지도 보기
+                    <Icon name="external" />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

@@ -3,189 +3,181 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-}
-
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.title {
-  font-size: 30px;
-  font-weight: 800;
-  color: $accent-text;
-  letter-spacing: -1px;
-}
-
-.titleProvince {
-  font-size: 15px;
-  font-weight: 600;
-  color: $text-sub;
-  letter-spacing: -0.2px;
-  margin-left: 4px;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-  flex-shrink: 0;
-}
-
-.resetBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1.5px solid $border;
-  background: $surface;
-  color: $text-sub;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
-
-  &:hover {
-    border-color: $primary;
-    color: $primary;
-    background: $primary-tint;
-  }
+  gap: 20px;
 }
 
 .tabs {
   display: flex;
-  gap: 6px;
-  background: $bg;
-  padding: 4px;
-  border-radius: 10px;
-  width: fit-content;
+  gap: 8px;
 }
 
 .tab {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 18px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  color: $text-sub;
-  font-size: 13px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  border: 1px solid $line-strong;
+  background: $surface;
+  color: $ink-sub;
+  font-size: $text-label;
   font-weight: 600;
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
-  &:hover { color: $primary; }
+  &:hover:not(.active) { border-color: $sign; color: $sign; }
 
   &.active {
-    background: $surface;
-    color: $primary;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    border-color: $sign;
+    background: $sign;
+    color: $surface;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card:hover { transform: none; }
+.tabIcon {
+  display: inline-flex;
+
+  :global(.icon) { width: 18px; height: 18px; }
 }
 
-@media (max-width: 768px) {
-  .header { flex-wrap: wrap; }
-  .title { font-size: 26px; }
-  .actions { width: 100%; margin-top: 0; }
-  .resetBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px; flex: 1; min-height: 44px; }
-  .tabs { width: 100%; }
-  .tab { flex: 1; min-height: 40px; padding: 7px 8px; }
-  .link { min-height: 36px; }
-  .grid { grid-template-columns: 1fr; }
+// 이미 받아 둔 탭의 장소 수
+.tabCount {
+  font-size: $text-sm;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.count {
+  margin-bottom: -8px;
+  font-size: $text-sm;
+  font-weight: 600;
+  color: $ink-sub;
+  font-variant-numeric: tabular-nums;
 }
 
 .status {
-  color: $text-muted;
-  font-size: 14px;
-  text-align: center;
-  padding: 60px 0;
+  padding: 56px 0;
+  border-radius: $radius-lg;
+  border: 1.5px dashed $line-strong;
+  color: $ink-sub;
+  font-size: $text-label;
   font-weight: 500;
+  text-align: center;
 }
 
-.grid {
+// 장소 안내판: 한 장의 판에 줄로 나눈 목록
+.list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  // 넓은 화면에서는 3열까지 늘어난다
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  column-gap: 40px;
+  padding: 4px 28px;
+  border-radius: $radius-lg;
+  border: 1px solid $line;
+  background: $surface;
 }
 
-.card {
-  border-radius: 12px;
-  border: 1px solid $border;
-  background: $surface;
-  padding: 16px;
+.row {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
-
-  &:hover {
-    border-color: $map-hover;
-    box-shadow: 0 4px 16px rgba(79, 142, 247, 0.1);
-    transform: translateY(-2px);
-  }
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid $line;
 }
 
 .info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  flex: 1;
+  gap: 3px;
 }
 
 .spotTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: $text;
+  font-size: $text-base;
+  font-weight: 600;
+  color: $ink;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 1.4;
 }
 
+// 주소는 두 줄까지 (지역 이름을 뺀 뒷부분이라 짧다)
 .address {
-  font-size: 12px;
-  color: $text-muted;
+  font-size: $text-sm;
+  color: $ink-muted;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
+// 누르면 전화가 걸린다
 .phone {
-  font-size: 12px;
-  color: $text-sub;
-  font-weight: 500;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: $text-sm;
+  color: $ink-sub;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-color: $line-strong;
+  text-underline-offset: 3px;
+
+  &:hover { color: $sign; text-decoration-color: $sign; }
 }
 
 .link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
+  gap: 3px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: $radius-sm;
+  color: $sign;
+  font-size: $text-sm;
   font-weight: 600;
-  color: $primary;
-  padding: 6px 12px;
-  background: $primary-tint;
-  border-radius: 6px;
-  width: fit-content;
-  transition: background 0.15s;
+  transition: background-color 0.15s ease;
 
-  &:hover { background: $primary-tint-hover; }
+  &:hover { background: $sign-tint; }
+}
+
+@media (max-width: 768px) {
+  .tab {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .list { padding: 4px 16px; }
+  .row { padding: 14px 0; }
+}
+
+@include skeleton-keyframes;
+
+.skel { @include skeleton; }
+
+.info .skel + .skel { margin-top: 6px; }
+
+.retry {
+  margin-top: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: $radius-sm;
+  border: 1px solid $line-strong;
+  background: $surface;
+  color: $ink;
+  font-size: $text-sm;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover { border-color: $sign; color: $sign; }
 }

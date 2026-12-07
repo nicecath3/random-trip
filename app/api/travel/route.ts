@@ -1,5 +1,8 @@
 import { isInRegion, resolveRegion } from '@/app/lib/kakao';
 
+const stripPrefix = (prefix: string, address: string) =>
+  address.startsWith(prefix + ' ') ? address.slice(prefix.length + 1) : address;
+
 const CATEGORY_KEYWORD: Record<string, string> = { AT4: '관광지', FD6: '맛집', CE7: '카페' };
 
 // 카카오 로컬 API — 지역명 기반 관광지/음식점/카페 검색
@@ -10,21 +13,21 @@ export async function GET(request: Request) {
   const page = searchParams.get('page') ?? '1';
 
   if (!region) {
-    return Response.json({ error: 'region이 필요합니다' }, { status: 400 });
+    return Response.json({ error: 'region이 필요합니다', code: 'bad_request' }, { status: 400 });
   }
   if (!CATEGORY_KEYWORD[category]) {
-    return Response.json({ error: '알 수 없는 category입니다' }, { status: 400 });
+    return Response.json({ error: '알 수 없는 category입니다', code: 'bad_request' }, { status: 400 });
   }
 
   const key = process.env.KAKAO_REST_API_KEY;
   if (!key) {
-    return Response.json({ error: 'KAKAO_REST_API_KEY가 설정되지 않았습니다' }, { status: 500 });
+    return Response.json({ error: 'API 키가 설정되지 않았습니다', code: 'config' }, { status: 500 });
   }
 
   try {
     const resolved = await resolveRegion(region, key);
     if (!resolved) {
-      return Response.json({ error: `"${region}" 지역을 찾을 수 없습니다` }, { status: 404 });
+      return Response.json({ error: `"${region}" 지역을 찾을 수 없습니다`, code: 'not_found' }, { status: 404 });
     }
 
     const keywordUrl = new URL('https://dapi.kakao.com/v2/local/search/keyword.json');
@@ -39,7 +42,7 @@ export async function GET(request: Request) {
     });
 
     if (!res.ok) {
-      return Response.json({ error: '장소 정보 로딩 실패' }, { status: 502 });
+      return Response.json({ error: '장소 정보 로딩 실패', code: 'upstream' }, { status: 502 });
     }
 
     const data = await res.json();
@@ -52,7 +55,8 @@ export async function GET(request: Request) {
       .map((d) => ({
         id: d.id,
         title: d.place_name,
-        address: d.road_address_name || d.address_name,
+        // 지역 이름은 화면 표지판에 이미 있으니 그 뒤 주소만 (예: "서면 한치골길 262")
+        address: stripPrefix(resolved.prefix, d.road_address_name || d.address_name),
         category: d.category_name,
         phone: d.phone,
         url: d.place_url,
@@ -60,6 +64,6 @@ export async function GET(request: Request) {
 
     return Response.json({ spots, isEnd: data.meta?.is_end ?? true });
   } catch {
-    return Response.json({ error: '장소 정보 로딩 실패' }, { status: 502 });
+    return Response.json({ error: '장소 정보 로딩 실패', code: 'upstream' }, { status: 502 });
   }
 }

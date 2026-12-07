@@ -1,0 +1,133 @@
+@use '@/app/styles/tokens' as *;
+
+.sign {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 32px;
+  border-radius: $radius-lg;
+  // 표지판의 안쪽 키라인을 가는 선 하나로만 남긴다
+  outline-offset: -8px;
+}
+
+// 최종 목적지: 파란 판
+.tour .face {
+  background: $sign;
+  color: $surface;
+  outline: 1.5px solid $sign-keyline;
+  box-shadow: 0 14px 32px -16px $sign-shadow;
+}
+
+// 출발 전·도 단계: 흰 판
+.route .face,
+.blank .face {
+  background: $surface;
+  color: $ink;
+  border: 1px solid $line;
+  outline: 1.5px solid $line;
+}
+
+.pictogram {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: $radius-sm;
+  background: $surface;
+  color: $sign;
+
+  :global(.icon) { width: 28px; height: 28px; }
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 2px;
+  line-height: 1.1;
+  border-radius: $radius-sm;
+
+  // 스크립트로 옮긴 포커스는 테두리를 그리지 않는다 (키보드 Tab 대상이 아님)
+  &:focus { outline: none; }
+}
+
+.name {
+  display: inline-block;
+  font-size: $text-display;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.blank .name {
+  font-size: $text-headline;
+  letter-spacing: -0.03em;
+}
+
+.sub {
+  font-size: $text-lead;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  opacity: 0.82;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+// 룰렛: 이름 슬롯이 위에서 떨어지며 넘어간다
+.flipping .name {
+  animation: flip 0.14s $ease-out;
+}
+
+@keyframes flip {
+  from { transform: translateY(-40%); opacity: 0.3; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+// 뽑기가 멈추는 순간 한 번 (도는 흰 판, 최종 목적지는 파란 판)
+.tour:not(.flipping) .face,
+.route:not(.flipping) .face {
+  animation: settle 0.55s $ease-out;
+}
+
+@keyframes settle {
+  from { transform: translateY(-8px); }
+  to   { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipping .name,
+  .tour:not(.flipping) .face,
+  .route:not(.flipping) .face { animation: none; }
+}
+
+@media (max-width: 768px) {
+  .face {
+    gap: 14px;
+    padding: 20px;
+    outline-offset: -6px;
+  }
+  .pictogram {
+    width: 40px;
+    height: 40px;
+    :global(.icon) { width: 22px; height: 22px; }
+  }
+  .name,
+  .blank .name { font-size: $text-display-sm; }
+  .sub { font-size: $text-base; }
+}

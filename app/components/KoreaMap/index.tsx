@@ -1,7 +1,9 @@
 'use client';
 
+import { useLayoutEffect, useRef, useState } from 'react';
 import SouthKorea from '@svg-maps/south-korea';
 import { REGIONS, Region } from '@/app/data/regions';
+import { visualCenter } from '@/app/lib/visualCenter';
 import styles from './KoreaMap.module.scss';
 
 interface KoreaMapProps {
@@ -36,6 +38,11 @@ function buildMergedPaths(): Record<string, string> {
 const MERGED_PATHS = buildMergedPaths();
 const PROVINCES = REGIONS.filter((r) => !r.parentId);
 
+// 지도 위에 쓰는 짧은 이름
+const SHORT: Record<string, string> = {
+  gyeonggi: '경기', gangwon: '강원', 'north-chungcheong': '충북', 'south-chungcheong': '충남',
+  'north-jeolla': '전북', 'south-jeolla': '전남', 'north-gyeongsang': '경북', 'south-gyeongsang': '경남', jeju: '제주',
+};
 /** Enter·Space로 지도 칸을 버튼처럼 누를 수 있게 */
 export function activateOnKey(e: React.KeyboardEvent, action: () => void) {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -45,6 +52,21 @@ export function activateOnKey(e: React.KeyboardEvent, action: () => void) {
 }
 
 export function KoreaMap({ highlighted, selected, onSelect, isSpinning }: KoreaMapProps) {
+  // 이름 자리는 그려진 칸의 가운데에서 잡는다
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [labels, setLabels] = useState<{ id: string; x: number; y: number }[]>([]);
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    setLabels(
+      PROVINCES.map((r) => {
+        const el = svg.querySelector<SVGPathElement>(`[data-id="${r.id}"]`);
+        const { x, y } = el ? visualCenter(el) : { x: 0, y: 0 };
+        return { id: r.id, x, y };
+      }),
+    );
+  }, []);
+
   const getClass = (id: string) => {
     if (id === selected) return `${styles.region} ${styles.selected}`;
     if (id === highlighted) return `${styles.region} ${styles.highlighted}`;
@@ -53,6 +75,7 @@ export function KoreaMap({ highlighted, selected, onSelect, isSpinning }: KoreaM
 
   return (
     <svg
+      ref={svgRef}
       viewBox="0 0 460 631"
       className={styles.svg}
       xmlns="http://www.w3.org/2000/svg"
@@ -62,6 +85,7 @@ export function KoreaMap({ highlighted, selected, onSelect, isSpinning }: KoreaM
       {PROVINCES.map((region) => (
         <path
           key={region.id}
+          data-id={region.id}
           d={MERGED_PATHS[region.id]}
           className={getClass(region.id)}
           fillRule="evenodd"
@@ -75,6 +99,18 @@ export function KoreaMap({ highlighted, selected, onSelect, isSpinning }: KoreaM
           style={{ cursor: isSpinning ? 'not-allowed' : 'pointer' }}
         />
       ))}
+      <g pointerEvents="none" aria-hidden="true">
+        {labels.map(({ id, x, y }) => (
+          <text
+            key={id}
+            x={x}
+            y={y}
+            className={`${styles.label} ${id === selected ? styles.labelSelected : ''} ${id === highlighted ? styles.labelOn : ''}`}
+          >
+            {SHORT[id]}
+          </text>
+        ))}
+      </g>
     </svg>
   );
 }

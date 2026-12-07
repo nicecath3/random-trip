@@ -1,22 +1,43 @@
 @use '@/app/styles/tokens' as *;
 
+// 레일의 지도 칸을 채우도록 (비율은 viewBox가 지킨다)
 .svg {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  max-width: 240px;
-  height: auto;
+  max-height: 640px;
 
-  @media (max-width: 768px) { max-width: 170px; }
+  @media (max-width: 768px) { height: auto; max-width: 200px; }
 }
 
+// 선택은 파랑, 룰렛이 지나가는 칸은 노랑, 키보드 포커스는 점선 테두리
 .region {
   outline: none;
   fill: $map-fill;
   stroke: $surface;
-  stroke-width: 1.5;
+  stroke-width: 1.2;
   transition: fill 0.12s ease;
 
-  &.highlighted { fill: $map-active; stroke: $surface; }
-  &.selected    { fill: $map-selected; stroke: $surface; }
+  &:hover:not(.selected):not([aria-disabled='true']) { fill: $map-hover; }
 
-  &:focus-visible { stroke: $map-focus; stroke-width: 2.5; paint-order: stroke; }
+  &.highlighted { fill: $map-active; }
+  &.selected {
+    fill: $map-selected;
+    stroke: $surface;
+    stroke-width: 1.2;
+  }
+
+  &:focus-visible { stroke: $map-focus; stroke-width: 2.5; stroke-dasharray: 6 4; paint-order: stroke; }
 }
+
+// 도 이름 (지도 좌표 단위라 지도와 함께 커진다)
+.label {
+  font-size: 20px;
+  font-weight: 700;
+  fill: $ink-sub;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.labelOn { fill: $ink; }
+.labelSelected { fill: $surface; }

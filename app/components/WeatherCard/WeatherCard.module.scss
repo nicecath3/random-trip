@@ -1,106 +1,162 @@
 @use '@/app/styles/tokens' as *;
 
 .card {
-  background: $surface;
-  border: 1px solid $border;
-  border-radius: 14px;
-  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  padding: 20px 28px;
+  border-radius: $radius-lg;
+  border: 1px solid $line;
+  background: $surface;
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid $line;
 }
 
 .label {
-  font-size: 14px;
+  font-size: $text-label;
   font-weight: 700;
-  color: $text;
+  color: $ink;
 }
 
-.datePicker::-webkit-clear-button,
-.datePicker::-webkit-inner-spin-button {
-  display: none;
+// 날짜: 오늘부터 5일을 알약 버튼으로
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.datePicker {
-  font-size: 13px;
-  font-weight: 500;
-  color: $primary;
-  border: 1.5px solid $border;
-  border-radius: 8px;
-  padding: 4px 8px;
-  background: $bg;
-  cursor: pointer;
-  font-family: inherit;
-  transition: border-color 0.15s;
+.day {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid $line-strong;
+  background: $surface;
+  color: $ink-sub;
+  font-size: $text-sm;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 
-  &:focus-visible { border-color: $primary; outline: none; box-shadow: $focus-ring; }
+  &:hover:not(.dayOn) { border-color: $sign; color: $sign; }
 }
 
-@media (max-width: 768px) {
-  .datePicker { min-height: 36px; }
+.dayOn {
+  border-color: $sign;
+  background: $sign;
+  color: $surface;
 }
 
 .body {
+  flex: 1;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 32px;
 }
 
 .main {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
+// 날씨 아이콘: 앱의 선 아이콘을 엷은 파랑 판 위에
 .icon {
-  width: 56px;
-  height: 56px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-right: 10px;
+  border-radius: $radius-md;
+  background: $sign-tint;
+  color: $sign;
+
+  :global(.icon) { width: 36px; height: 36px; }
 }
 
 .temp {
-  font-size: 36px;
-  font-weight: 800;
-  color: $text;
-  letter-spacing: -1px;
+  font-size: $text-headline;
+  font-weight: 700;
+  color: $ink;
+  letter-spacing: -0.03em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .desc {
-  font-size: 13px;
-  color: $text-sub;
-  font-weight: 500;
   margin-top: 4px;
+  font-size: $text-label;
+  font-weight: 500;
+  color: $ink-sub;
 }
 
 .details {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 4px 24px;
 
-  span {
-    font-size: 12px;
-    color: $text-sub;
-    font-weight: 500;
-    background: $bg;
-    padding: 4px 10px;
-    border-radius: 20px;
-  }
+  div { display: flex; flex-direction: column; gap: 2px; }
+  dt { font-size: $text-caption; font-weight: 500; color: $ink-muted; }
+  dd { font-size: $text-lead; font-weight: 600; color: $ink; font-variant-numeric: tabular-nums; }
 }
 
 .status {
-  font-size: 13px;
-  color: $text-muted;
-  font-weight: 500;
+  font-size: $text-label;
+  font-weight: 700;
+  color: $ink-muted;
 }
 
 .statusError {
-  font-size: 13px;
+  font-size: $text-label;
+  font-weight: 700;
   color: $danger;
-  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .card { padding: 16px 18px; gap: 14px; }
+  .details { grid-template-columns: repeat(2, auto); }
+  .days { width: 100%; }
+  .day { flex: 1; padding: 0 6px; }
+}
+
+@include skeleton-keyframes;
+
+.skel { @include skeleton; }
+
+.skelTemp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.details .skel { margin-top: 2px; }
+
+.errorRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: $radius-sm;
+  border: 1px solid $line-strong;
+  background: $surface;
+  color: $ink;
+  font-size: $text-sm;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover { border-color: $sign; color: $sign; }
 }

@@ -32,50 +32,55 @@ export async function GET(request: Request) {
   const today = kstDate();
   const date = searchParams.get('date') ?? today;
 
-  if (!city) return Response.json({ error: 'city가 필요합니다' }, { status: 400 });
+  // code: 화면이 알맞은 안내를 고르는 데 쓴다 (config·not_found는 다시 시도해도 같은 결과)
+  if (!city) return Response.json({ error: 'city가 필요합니다', code: 'bad_request' }, { status: 400 });
 
   const key = process.env.OPENWEATHER_API_KEY;
   const kakaoKey = process.env.KAKAO_REST_API_KEY;
-  if (!key) return Response.json({ error: 'OPENWEATHER_API_KEY가 설정되지 않았습니다' }, { status: 500 });
-  if (!kakaoKey) return Response.json({ error: 'KAKAO_REST_API_KEY가 설정되지 않았습니다' }, { status: 500 });
+  if (!key || !kakaoKey) {
+    return Response.json({ error: 'API 키가 설정되지 않았습니다', code: 'config' }, { status: 500 });
+  }
+  const upstream = () => Response.json({ error: '날씨 정보를 가져올 수 없습니다', code: 'upstream' }, { status: 502 });
 
   try {
     const region = await resolveRegion(city, kakaoKey);
-    if (!region) return Response.json({ error: `"${city}" 위치를 찾을 수 없습니다` }, { status: 404 });
+    if (!region) return Response.json({ error: `"${city}" 위치를 찾을 수 없습니다`, code: 'not_found' }, { status: 404 });
 
     const { lat, lon } = region;
+
+    // 5일 예보 (3시간 간격, 시각은 UTC → 한국 시간으로 바꿔 날짜를 맞춤). 오늘의 최고·최저도 여기서 구한다
+    const forecastRes = await fetch(
+      `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${key}&units=metric&cnt=40`,
+      { next: { revalidate: 1800 } }
+    );
+    if (!forecastRes.ok) return upstream();
+    const forecast = await forecastRes.json();
+    const dayItems: ForecastItem[] = forecast.list.filter((item: ForecastItem) => toKst(item.dt).date === date);
 
     if (date === today) {
       const res = await fetch(
         `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${key}&units=metric`,
         { next: { revalidate: 1800 } }
       );
-      if (!res.ok) return Response.json({ error: '날씨 정보를 가져올 수 없습니다' }, { status: 502 });
+      if (!res.ok) return upstream();
       const data = await res.json();
       const w = data.weather[0];
+      // 지금 기온 하나만으로는 최고·최저가 현재 기온과 같게 나오므로 오늘 남은 예보와 합친다
+      const temps = [data.main.temp, ...dayItems.map((i) => i.main.temp)];
       return Response.json({
         date: today,
         temp: Math.round(data.main.temp),
         feels_like: Math.round(data.main.feels_like),
-        temp_min: Math.round(data.main.temp_min),
-        temp_max: Math.round(data.main.temp_max),
+        temp_min: Math.round(Math.min(data.main.temp_min, ...temps)),
+        temp_max: Math.round(Math.max(data.main.temp_max, ...temps)),
         humidity: data.main.humidity,
         description: toKo(w.id, w.description),
         icon: w.icon,
       });
     }
 
-    // 5일 예보 (3시간 간격, 시각은 UTC → 한국 시간으로 바꿔 날짜를 맞춤)
-    const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${key}&units=metric&cnt=40`,
-      { next: { revalidate: 1800 } }
-    );
-    if (!res.ok) return Response.json({ error: '날씨 정보를 가져올 수 없습니다' }, { status: 502 });
-    const data = await res.json();
-
-    const dayItems: ForecastItem[] = data.list.filter((item: ForecastItem) => toKst(item.dt).date === date);
     if (dayItems.length === 0) {
-      return Response.json({ error: '해당 날짜의 예보가 없습니다 (최대 5일)' }, { status: 404 });
+      return Response.json({ error: '해당 날짜의 예보가 없습니다 (최대 5일)', code: 'no_forecast' }, { status: 404 });
     }
 
     // 대표값은 한국 시간 정오에 가장 가까운 예보, 최고·최저는 그날 전체 예보에서
@@ -95,6 +100,6 @@ export async function GET(request: Request) {
       icon: w.icon,
     });
   } catch {
-    return Response.json({ error: '날씨 정보를 가져올 수 없습니다' }, { status: 502 });
+    return upstream();
   }
 }

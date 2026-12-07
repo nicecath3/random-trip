@@ -1,26 +1,64 @@
-// 글자·버튼용 색은 흰 배경과 $bg, $primary-tint 위에서 4.5:1 이상
-$primary:            #2b66d9;
-$primary-tint:       #f0f5ff;
-$primary-tint-hover: #ddeaff;
-$accent-text:        #b94a0b;
-$danger:             #dc2626;
+// 도로 표지판에서 가져온 체계를 절제해서 쓴다: 색 하나에 역할 하나
+// 파랑 = 뽑힌 목적지·버튼·링크, 노랑 = 룰렛이 지나가는 칸
+$sign:            #1d4fa0; // 국도 표지판 파랑, 흰 글자 7.6:1
+$sign-deep:       #143876;
+$sign-tint:       #e8eef9;
+$sign-keyline:    rgba(255, 255, 255, 0.4); // 파란 판 안쪽 흰 테두리
+$sign-shadow:     rgba(20, 56, 118, 0.55);  // 파란 판 그림자 ($sign-deep)
+$action:          $sign-deep; // 버튼 (흰 글자 11:1)
+$action-deep:     #0e2a5a;
+$lane-yellow:     #f5c84b; // 면 전용 (글자 아님)
 
-$text:       #1a1a2e;
-$text-sub:   #5b6472;
-$text-muted: #667085;
-$border:     #e5e9f2;
-$bg:         #f4f6fb;
-$surface:    #ffffff;
+$ink:      #17191a;
+$ink-sub:  #4d5357; // 바탕 위 7:1
+$ink-muted:#5f656b; // 흰 위 6:1
+$line:     #e1e4ea;
+$line-strong: #b8bfca; // 칩·탭 테두리 (글자로 알아보는 조작부)
+$ground:   #f3f4f7;
+$surface:  #ffffff;
+$danger:   #b42318;
 
-// 지도 채색 (글자가 아니라 면이라 밝은 톤 유지)
-$map-fill:      #dde8f7;
-$map-hover:     #c7d9fd;
-$map-active:    #4f8ef7; // 룰렛이 지나가는 칸
-$map-selected:  #f7954f; // 선택된 칸
-$map-focus:     #1a1a2e; // 키보드 포커스 테두리
+// 지도 면
+$map-fill:     #cdd5e1;
+$map-hover:    #aebdd3;
+$map-active:   $lane-yellow;
+$map-selected: $sign;
+$map-focus:    $ink;
 
-$radius-sm:  8px;
-$radius-md:  14px;
-$radius-lg:  20px;
+// 글자 크기: 브라우저 글자 크기 설정을 따르도록 rem
+$text-caption:  0.75rem;   // 12
+$text-sm:       0.875rem;  // 14
+$text-label:    0.9375rem; // 15
+$text-base:     1rem;      // 16
+$text-lead:     1.125rem;  // 18
+$text-title:    1.375rem;  // 22
+$text-headline: 2.5rem;    // 40
+$text-display:  clamp(2.25rem, 4.4vw, 3.5rem);  // 36–56, 표지판 이름
+$text-display-sm: clamp(1.875rem, 9vw, 2.5rem); // 30–40, 휴대폰 표지판 이름
 
-$focus-ring: 0 0 0 3px rgba(43, 102, 217, 0.35);
+$radius-sm: 10px;
+$radius-md: 14px;
+$radius-lg: 18px;
+
+$ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+// 불러오는 동안 실제 레이아웃 자리를 잡는 회색 막대 (빛이 한 번씩 지나간다)
+@mixin skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e7eaf0 0%, #f2f4f8 40%, #e7eaf0 80%) 0 0 / 300% 100%;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: #e7eaf0;
+  }
+}
+
+// 스켈레톤을 쓰는 모듈 최상단에서 한 번 include (CSS 모듈이 이름을 모듈별로 바꾸기 때문)
+@mixin skeleton-keyframes {
+  @keyframes skeleton-sweep {
+    from { background-position: 100% 0; }
+    to   { background-position: 0 0; }
+  }
+}
