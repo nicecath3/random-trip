@@ -20,7 +20,8 @@
 
   &:hover:not(.selected):not([aria-disabled='true']) { fill: $map-hover; }
 
-  &.highlighted { fill: $map-active; }
+  // 룰렛 칸은 바로 켜고 꺼질 때만 흐려진다 (노랑이 두 칸에 걸쳐 보이지 않게)
+  &.highlighted { fill: $map-active; transition: none; }
   &.selected {
     fill: $map-selected;
     stroke: $surface;
@@ -37,6 +38,9 @@
   fill: $ink-sub;
   text-anchor: middle;
   dominant-baseline: middle;
+
+  // 모바일에서는 지도가 200px로 줄어 화면 기준 11px 이상이 되게 키운다
+  @media (max-width: 768px) { font-size: 26px; }
 }
 
 .labelOn { fill: $ink; }

@@ -21,12 +21,19 @@
   overflow-y: auto;
 }
 
-.brand {
+.brandHeading {
   font-size: inherit;
   font-weight: inherit;
-  display: flex;
+}
+
+// 로고는 처음 화면으로 가는 링크
+.brand {
+  display: inline-flex;
   align-items: baseline;
   gap: 8px;
+  border-radius: 4px;
+
+  &:hover .logo { color: $action; }
 }
 
 .logo {
@@ -51,7 +58,7 @@
   justify-content: center;
 }
 
-// 레일 버튼: 표지판 안의 주 버튼을 돕는 보조 버튼 (도는 중에는 '바로 보기')
+// 레일 버튼: 출발 전에는 주 버튼(남색), 도를 고른 뒤에는 표지판 버튼에 자리를 내주는 보조 버튼 (도는 중에는 '돌아가는 중', 누를 수 없음)
 .spinBtn {
   display: inline-flex;
   align-items: center;
@@ -59,19 +66,28 @@
   gap: 8px;
   min-height: 52px;
   padding: 0 20px;
-  border: 1px solid $line-strong;
+  border: 1px solid $action;
   border-radius: $radius-md;
-  background: $surface;
-  color: $ink;
+  background: $action;
+  color: $surface;
   font-size: $text-base;
   font-weight: 600;
   letter-spacing: -0.01em;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
   .icon { width: 1.25em; height: 1.25em; }
 
-  &:hover { border-color: $sign; color: $sign; }
+  &:hover:not([aria-disabled='true']) { background: $action-deep; border-color: $action-deep; }
+  &[aria-disabled='true'] { cursor: progress; }
   &.spinning .icon { animation: roll 0.5s linear infinite; }
+
+  &.spinQuiet {
+    border-color: $line-strong;
+    background: $surface;
+    color: $ink;
+
+    &:hover:not([aria-disabled='true']) { background: $surface; border-color: $action; color: $action; }
+  }
 }
 
 @keyframes roll {
@@ -123,8 +139,8 @@
   background: $action;
   color: $surface;
 
-  &:hover:not(:disabled) { background: $action-deep; border-color: $action-deep; }
-  &:disabled { opacity: 0.55; cursor: progress; }
+  &:hover:not([aria-disabled='true']) { background: $action-deep; border-color: $action-deep; }
+  &[aria-disabled='true'] { cursor: progress; }
 }
 
 .secondaryBtn {
@@ -187,8 +203,6 @@
   }
 
   .spinBtn { min-height: 48px; }
-  // 출발 전에는 표지판 안의 같은 버튼이 바로 아래 있어 레일 버튼을 숨긴다
-  .spinIdle { display: none; }
 
   .panel {
     padding: 24px 20px 48px;
@@ -202,6 +216,23 @@
   .primaryBtn, .secondaryBtn { flex: 1; }
 
   .subMapWrap { min-height: 0; padding: 12px; }
+}
+
+// 결과: 도 안에서 뽑힌 시·군의 위치 (보기 전용 지도, 날씨 카드와 같은 판)
+.locator {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  border-radius: $radius-lg;
+  border: 1px solid $line;
+  background: $surface;
+}
+
+.locatorTitle {
+  font-size: $text-label;
+  font-weight: 700;
+  color: $ink;
 }
 
 // 도 보드: 룰렛이 지도와 함께 이 칸들을 지나간다
@@ -226,7 +257,7 @@
   background: $surface;
   color: $ink;
   text-align: left;
-  transition: border-color 0.15s ease, background-color 0.12s ease, transform 0.2s $ease-out;
+  transition: border-color 0.15s ease, background-color 0.12s ease, transform 0.2s $ease-out, opacity 0.2s ease;
 
   &:hover:not([aria-disabled='true']) {
     border-color: $sign;
@@ -240,10 +271,17 @@
   border-color: $lane-yellow;
   background: $lane-yellow;
   transform: translateY(-2px);
+  transition: none; // 룰렛 칸은 바로 켜고 꺼질 때만 흐려진다
 }
 
+// 룰렛이 도는 동안 지나가는 칸 말고는 흐리게 (누를 수 없다는 표시)
+.busy .tile:not(.tileOn),
+.busy .chip:not(.chipOn) { opacity: 0.5; }
+
 .tileName {
+  max-width: 100%;
   word-break: keep-all;
+  overflow-wrap: anywhere; // 좁은 칸에서는 '강원특별자치도'처럼 긴 이름도 칸 안에서 줄바꿈
   font-size: $text-title;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -301,7 +339,7 @@
   color: $ink;
   font-size: $text-label;
   font-weight: 600;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.12s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.12s ease, opacity 0.2s ease;
 
   &:hover:not([aria-disabled='true']) { border-color: $sign; color: $sign; }
   &[aria-disabled='true'] { cursor: progress; }
@@ -315,6 +353,7 @@
 .chipOn {
   border-color: $lane-yellow;
   background: $lane-yellow;
+  transition: none;
 }
 
 @media (max-width: 360px) {
@@ -348,6 +387,25 @@
   font-size: $text-caption;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+// 지난 단계는 눌러서 그 단계로 돌아간다
+.stepBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border-radius: $radius-sm;
+  transition: color 0.15s ease;
+
+  .stepNo { border-color: $sign; color: $sign; }
+
+  &:hover:not([aria-disabled='true']) { color: $sign; text-decoration: underline; text-underline-offset: 3px; }
+  &[aria-disabled='true'] { cursor: progress; }
 }
 
 .stepOn {

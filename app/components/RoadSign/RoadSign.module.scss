@@ -74,6 +74,12 @@
   letter-spacing: -0.03em;
 }
 
+// 출발 전 판도 도 이름 줄만큼 높이를 잡아, 룰렛이 시작될 때 아래 보드가 밀리지 않게
+.blank .title {
+  min-height: calc(#{$text-display} * 1.1);
+  align-content: center;
+}
+
 .sub {
   font-size: $text-lead;
   font-weight: 500;
@@ -129,5 +135,6 @@
   }
   .name,
   .blank .name { font-size: $text-display-sm; }
+  .blank .title { min-height: 0; }
   .sub { font-size: $text-base; }
 }

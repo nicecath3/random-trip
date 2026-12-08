@@ -6,6 +6,16 @@
   gap: 20px;
 }
 
+// 날씨와 위치 지도를 나란히 (좁으면 위아래)
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 16px;
+  align-items: stretch;
+
+  @media (max-width: 900px) { grid-template-columns: minmax(0, 1fr); }
+}
+
 .tabs {
   display: flex;
   gap: 8px;

@@ -13,7 +13,6 @@ import styles from './page.module.scss';
 const SPIN_MS = 3600; // 칸 수와 상관없이 한 번 뽑는 데 걸리는 시간
 
 interface Spin {
-  skip: () => void;   // 바로 결과로
   cancel: () => void; // 결과 없이 멈춤 (뒤로가기 등)
 }
 
@@ -42,7 +41,7 @@ function runRoulette(
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     onTick(target);
     timer = setTimeout(finish, 700);
-    return { skip: finish, cancel };
+    return { cancel };
   }
 
   const len = items.length;
@@ -61,7 +60,7 @@ function runRoulette(
     timer = setTimeout(() => tick(i + 1), Math.max(0, at(i + 1) - (performance.now() - began)));
   };
   tick(0);
-  return { skip: finish, cancel };
+  return { cancel };
 }
 
 /** 받침 있으면 '이', 없으면 '가' */
@@ -129,6 +128,21 @@ export default function Home() {
     setIsSpinning(false);
   };
 
+  // 로고를 누르면 도는 룰렛도 멈추고 처음 화면으로 (방문 기록에는 "/"가 남는다)
+  const goHome = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // 새 탭 열기는 브라우저에 맡김
+    e.preventDefault();
+    spin.current?.cancel();
+    setProvince(null);
+    setSelectedCity(null);
+    setHighlighted(null);
+    setSubHighlight(null);
+    setPreviewed(null);
+    setIsSpinning(false);
+    setAnnouncement('처음 화면으로 돌아왔어요.');
+    moveFocusToSign();
+  };
+
   // 첫 렌더 뒤 URL에서 상태를 읽고, 뒤로가기·앞으로가기 때도 다시 읽는다
   const restored = useRef(false);
   const [ready, setReady] = useState(false);
@@ -156,21 +170,6 @@ export default function Home() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     panelRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }, [province, selectedCity]);
-
-  // 도는 중에는 스페이스·Esc로도 바로 멈춘다 (버튼에 포커스가 있으면 버튼이 처리)
-  useEffect(() => {
-    if (!isSpinning) return;
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (el.closest('button, input, a, textarea, select')) return;
-      if (e.key === ' ' || e.key === 'Escape') {
-        e.preventDefault();
-        spin.current?.skip();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isSpinning]);
 
   const places = useMemo(() => (province ? getPlaces(province.id) : []), [province]);
   const placeGroups = useMemo(() => {
@@ -203,7 +202,7 @@ export default function Home() {
   };
 
   const spinMap = () => {
-    if (isSpinning) { spin.current?.skip(); return; }
+    if (isSpinning) return;
     setProvince(null);
     setSelectedCity(null);
     setSubHighlight(null);
@@ -236,7 +235,7 @@ export default function Home() {
         setSelectedCity(place);
         setSubHighlight(null);
         setIsSpinning(false);
-        setAnnouncement(`${subjectOf(place.query)} 뽑혔어요.`);
+        setAnnouncement(`${subjectOf(place.query === place.name ? place.name : `${province.name} ${place.name}`)} 뽑혔어요.`);
       },
     );
   };
@@ -249,11 +248,15 @@ export default function Home() {
     moveFocusToSign();
   };
 
-  const signSpinMap = () => { moveFocusToSign(); spinMap(); };
-  const signSpinProvince = () => { moveFocusToSign(); spinProvince(); };
   const respinProvince = () => { moveFocusToSign(); spinProvince(); };
   const chooseManually = () => { setSelectedCity(null); moveFocusToSign(); };
-  const backToBoard = () => { setProvince(null); setSelectedCity(null); moveFocusToSign(); };
+  // 단계 표시의 지난 단계: 1이면 도부터 다시, 2면 같은 도에서 시·군 다시 고르기
+  const backToStep = (i: number) => {
+    if (isSpinning) return;
+    if (i === 0) { setProvince(null); setPreviewed(null); }
+    setSelectedCity(null);
+    moveFocusToSign();
+  };
   const chooseProvince = (region: Region) => {
     if (isSpinning) return;
     pickProvince(region);
@@ -263,35 +266,38 @@ export default function Home() {
   // 표지판에 걸 내용: 출발 전(흰 판) → 도를 뽑는 중·고른 도(흰 판) → 뽑힌 목적지(파란 판)
   const regionName = (id: string | null) => REGIONS.find((r) => r.id === id)?.name ?? '';
   const placeName = (code: string | null) => places.find((p) => p.code === code)?.name ?? '';
-  const provinceOf = (place: Place) =>
-    place.query !== place.name ? place.query.replace(` ${place.name}`, '') : undefined;
+  const provinceOf = (place: Place) => (place.query !== place.name ? province?.name : undefined);
 
-  const skipBtn = (
-    <button className={styles.secondaryBtn} onClick={() => spin.current?.skip()}>
-      바로 보기
-    </button>
+  // 안내 문구와 시·군 뽑기 버튼은 룰렛이 도는 동안에도 자리를 지킨다 (버튼은 도는 동안 누를 수 없음)
+  const startHint = <p className={styles.hint}>'전국에서 뽑기'로 도를 먼저 뽑고, 그 도 안에서 시·군을 한 번 더 뽑아요. 아래 목록에서 직접 골라도 돼요.</p>;
+  const provinceFoot = (
+    <>
+      <p className={styles.hint}>지도나 목록에서 시·군을 고르거나 한 번 더 뽑아 보세요</p>
+      <div className={styles.actions}>
+        <button className={styles.primaryBtn} onClick={spinProvince} aria-disabled={isSpinning}>
+          <Icon name="dice" />
+          {isSpinning ? '돌아가는 중' : '시·군 뽑기'}
+        </button>
+      </div>
+    </>
   );
 
   let sign: React.ReactNode;
   if (!province) {
     sign = highlighted ? (
       <RoadSign tone="route" name={regionName(highlighted)} flipping={isSpinning} headingRef={headingRef}>
-        {skipBtn}
+        {startHint}
       </RoadSign>
     ) : (
       <RoadSign tone="blank" name="어디로 떠날까요?" headingRef={headingRef}>
-        <p className={styles.hint}>전국에서 도를 먼저 뽑고, 그 도 안에서 시·군을 한 번 더 뽑아요. 직접 골라도 돼요.</p>
-        <button className={styles.primaryBtn} onClick={signSpinMap}>
-          <Icon name="dice" />
-          전국에서 뽑기
-        </button>
+        {startHint}
       </RoadSign>
     );
   } else if (selectedCity) {
     sign = (
       <RoadSign tone="tour" name={selectedCity.name} sub={provinceOf(selectedCity)} headingRef={headingRef}>
         <div className={styles.actions}>
-          <button className={styles.primaryBtn} onClick={respinProvince}>
+          <button className={styles.secondaryBtn} onClick={respinProvince}>
             <Icon name="dice" />
             {province.name} 안에서 다시 뽑기
           </button>
@@ -308,22 +314,13 @@ export default function Home() {
   } else if (subHighlight) {
     sign = (
       <RoadSign tone="route" name={placeName(subHighlight)} sub={province.name} flipping={isSpinning} headingRef={headingRef}>
-        {skipBtn}
+        {provinceFoot}
       </RoadSign>
     );
   } else {
     sign = (
       <RoadSign tone="route" name={province.name} headingRef={headingRef}>
-        <p className={styles.hint}>지도나 목록에서 시·군을 고르거나 한 번 더 뽑아 보세요</p>
-        <div className={styles.actions}>
-          <button className={styles.primaryBtn} onClick={signSpinProvince}>
-            <Icon name="dice" />
-            시·군 뽑기
-          </button>
-          <button className={styles.secondaryBtn} onClick={backToBoard}>
-            도 다시 고르기
-          </button>
-        </div>
+        {provinceFoot}
       </RoadSign>
     );
   }
@@ -333,9 +330,11 @@ export default function Home() {
   return (
     <div className={styles.page}>
       <aside className={styles.rail}>
-        <h1 className={styles.brand}>
-          <span className={styles.logo} translate="no">RandomTrip</span>
-          <span className={styles.logoSub}>랜덤 여행지 추천</span>
+        <h1 className={styles.brandHeading}>
+          <a href="/" className={styles.brand} onClick={goHome} aria-label="RandomTrip 랜덤 여행지 추천, 처음 화면으로">
+            <span className={styles.logo} translate="no">RandomTrip</span>
+            <span className={styles.logoSub}>랜덤 여행지 추천</span>
+          </a>
         </h1>
 
         <div className={styles.mapFrame}>
@@ -344,15 +343,17 @@ export default function Home() {
             selected={province?.id ?? null}
             onSelect={chooseProvince}
             isSpinning={isSpinning}
+            keyboard={!!province}
           />
         </div>
 
         <button
-          className={`${styles.spinBtn} ${isSpinning ? styles.spinning : ''} ${!province && !isSpinning ? styles.spinIdle : ''}`}
+          className={`${styles.spinBtn} ${isSpinning && !province ? styles.spinning : ''} ${province ? styles.spinQuiet : ''}`}
           onClick={spinMap}
+          aria-disabled={isSpinning}
         >
           <Icon name="dice" />
-          {isSpinning ? '바로 보기' : province ? '전국에서 다시 뽑기' : '전국에서 뽑기'}
+          {isSpinning && !province ? '돌아가는 중' : province ? '전국에서 다시 뽑기' : '전국에서 뽑기'}
         </button>
       </aside>
 
@@ -360,8 +361,17 @@ export default function Home() {
         <ol className={styles.steps} aria-label="진행 단계">
           {STEPS.map((label, i) => (
             <li key={label} className={i === step ? styles.stepOn : ''} aria-current={i === step ? 'step' : undefined}>
-              <span className={styles.stepNo}>{i + 1}</span>
-              {label}
+              {i < step ? (
+                <button className={styles.stepBack} onClick={() => backToStep(i)} aria-disabled={isSpinning}>
+                  <span className={styles.stepNo}>{i + 1}</span>
+                  {label}
+                </button>
+              ) : (
+                <>
+                  <span className={styles.stepNo}>{i + 1}</span>
+                  {label}
+                </>
+              )}
             </li>
           ))}
         </ol>
@@ -372,7 +382,7 @@ export default function Home() {
         <p className="sr-only" role="status">{announcement}</p>
 
         {!province && (
-          <ul className={styles.board} aria-label="도 목록">
+          <ul className={`${styles.board} ${isSpinning ? styles.busy : ''}`} aria-label="도 목록">
             {PROVINCE_BOARD.map(({ province: p, count, metros }) => (
               <li key={p.id}>
                 <button
@@ -404,7 +414,7 @@ export default function Home() {
             </div>
 
             {/* 지도의 작은 시·군은 휴대폰에서 누르기 어려워 같은 선택을 목록으로도 제공 */}
-            <div className={styles.chipGroups}>
+            <div className={`${styles.chipGroups} ${isSpinning ? styles.busy : ''}`}>
               {placeGroups.map(({ kind, items }) => (
                 <div key={kind} className={styles.chipGroup}>
                   {placeGroups.length > 1 && <p className={styles.chipLabel}>{KIND_LABEL[kind]}</p>}
@@ -433,7 +443,21 @@ export default function Home() {
           </div>
         )}
 
-        {province && selectedCity && <TravelResult place={selectedCity} />}
+        {province && selectedCity && (
+          <TravelResult
+            place={selectedCity}
+            locator={
+              places.length > 1 && (
+                <section className={styles.locator} aria-label={`${province.name} 안 ${selectedCity.name} 위치`}>
+                  <h3 className={styles.locatorTitle}>{province.name} 안 위치</h3>
+                  <div aria-hidden="true">
+                    <ProvinceMap places={places} selected={selectedCity.code} />
+                  </div>
+                </section>
+              )
+            }
+          />
+        )}
       </main>
     </div>
   );

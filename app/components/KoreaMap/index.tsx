@@ -11,9 +11,8 @@ interface KoreaMapProps {
   selected: string | null;
   onSelect: (region: Region) => void;
   isSpinning: boolean;
+  keyboard?: boolean; // 같은 선택을 하는 도 목록이 보일 때는 탭 순서에서 빼서 중복을 없앤다
 }
-
-const regionMap = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 
 
 function toAbsoluteStart(path: string): string {
@@ -51,7 +50,7 @@ export function activateOnKey(e: React.KeyboardEvent, action: () => void) {
   }
 }
 
-export function KoreaMap({ highlighted, selected, onSelect, isSpinning }: KoreaMapProps) {
+export function KoreaMap({ highlighted, selected, onSelect, isSpinning, keyboard = true }: KoreaMapProps) {
   // 이름 자리는 그려진 칸의 가운데에서 잡는다
   const svgRef = useRef<SVGSVGElement>(null);
   const [labels, setLabels] = useState<{ id: string; x: number; y: number }[]>([]);
@@ -91,12 +90,12 @@ export function KoreaMap({ highlighted, selected, onSelect, isSpinning }: KoreaM
           fillRule="evenodd"
           onClick={() => !isSpinning && onSelect(region)}
           onKeyDown={(e) => activateOnKey(e, () => !isSpinning && onSelect(region))}
-          tabIndex={0}
+          tabIndex={keyboard ? 0 : -1}
           role="button"
           aria-label={region.name}
           aria-pressed={region.id === selected}
           aria-disabled={isSpinning}
-          style={{ cursor: isSpinning ? 'not-allowed' : 'pointer' }}
+          style={{ cursor: isSpinning ? 'progress' : 'pointer' }}
         />
       ))}
       <g pointerEvents="none" aria-hidden="true">

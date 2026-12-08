@@ -332,7 +332,7 @@
       "name": "Spin Button",
       "kind": "button",
       "refersTo": "button-spin",
-      "description": "레일 맨 아래의 보조 뽑기 버튼. 흰 판, 도는 동안 \"바로 보기\". 주 뽑기 버튼은 표지판 안에 있다.",
+      "description": "레일 맨 아래의 보조 뽑기 버튼. 흰 판, 도는 동안 \"돌아가는 중\". 주 뽑기 버튼은 표지판 안에 있다.",
       "html": "<button class=\"ds-spin\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" width=\"20\" height=\"20\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><circle cx=\"8\" cy=\"8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"8\" cy=\"16\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"16\" r=\"1.2\" fill=\"currentColor\"/></svg>지역 룰렛 돌리기</button>",
       "css": ".ds-spin { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; padding: 0 20px; border: 1px solid #b8bfca; border-radius: 14px; background: #ffffff; color: #17191a; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; } .ds-spin:hover { border-color: #1d4fa0; color: #1d4fa0; } .ds-spin:focus-visible { outline: 2px solid #1d4fa0; outline-offset: 2px; }"
     },
@@ -340,7 +340,7 @@
       "name": "Primary / Secondary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "표지판 아래 행동 버튼. 주 버튼은 남색, 보조 버튼은 흰 면에 진한 선.",
+      "description": "남색 주 버튼은 단계마다 하나: 출발 전 레일의 전국 뽑기, 도 단계의 시·군 뽑기(이때 레일 버튼은 흰 보조). 결과 표지판의 버튼은 흰 면에 진한 선.",
       "html": "<div class=\"ds-actions\"><button class=\"ds-btn ds-btn-primary\">다시 뽑기</button><button class=\"ds-btn ds-btn-secondary\">링크 복사</button></div>",
       "css": ".ds-actions { display: flex; gap: 8px; flex-wrap: wrap; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 10px; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; } .ds-btn:focus-visible { outline: 2px solid #1d4fa0; outline-offset: 2px; } .ds-btn-primary { border: 1px solid #143876; background: #143876; color: #ffffff; } .ds-btn-primary:hover { background: #0e2a5a; border-color: #0e2a5a; } .ds-btn-secondary { border: 1px solid #b8bfca; background: #ffffff; color: #17191a; } .ds-btn-secondary:hover { border-color: #143876; color: #143876; }"
     },

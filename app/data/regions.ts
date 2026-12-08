@@ -9,10 +9,10 @@ export interface Region {
 export const REGIONS: Region[] = [
   // ── 9개 도 (지도에 표시되는 주요 단위) ──────────────────────────────
   { id: 'gyeonggi',          name: '경기도',   areaCode: 31, geoCode: '31' },
-  { id: 'gangwon',           name: '강원도',   areaCode: 32, geoCode: '32' },
+  { id: 'gangwon',           name: '강원특별자치도', areaCode: 32, geoCode: '32' },
   { id: 'north-chungcheong', name: '충청북도', areaCode: 33, geoCode: '33' },
   { id: 'south-chungcheong', name: '충청남도', areaCode: 34, geoCode: '34' },
-  { id: 'north-jeolla',      name: '전라북도', areaCode: 35, geoCode: '35' },
+  { id: 'north-jeolla',      name: '전북특별자치도', areaCode: 35, geoCode: '35' },
   { id: 'south-jeolla',      name: '전라남도', areaCode: 36, geoCode: '36' },
   { id: 'north-gyeongsang',  name: '경상북도', areaCode: 37, geoCode: '37' },
   { id: 'south-gyeongsang',  name: '경상남도', areaCode: 38, geoCode: '38' },

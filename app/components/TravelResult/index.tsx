@@ -33,9 +33,10 @@ const cacheKey = (query: string, category: CategoryType) => `${query}|${category
 
 interface TravelResultProps {
   place: Place;
+  locator?: React.ReactNode; // 날씨 옆에 둘, 도 안에서 이 시·군의 위치를 보여 주는 지도
 }
 
-export function TravelResult({ place }: TravelResultProps) {
+export function TravelResult({ place, locator }: TravelResultProps) {
   const [spots, setSpots] = useState<Spot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
@@ -90,7 +91,10 @@ export function TravelResult({ place }: TravelResultProps) {
 
   return (
     <div className={styles.container}>
-      <WeatherCard city={place.query} name={place.name} />
+      <div className={locator ? styles.top : undefined}>
+        <WeatherCard city={place.query} name={place.name} />
+        {locator}
+      </div>
 
       <div className={styles.tabs} role="group" aria-label="장소 종류">
         {CATEGORIES.map((c) => {
